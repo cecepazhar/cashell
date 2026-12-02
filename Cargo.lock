@@ -412,6 +412,7 @@ dependencies = [
 [[package]]
 name = "catui"
 version = "0.1.0"
+source = "git+https://github.com/cecepazhar/catui?branch=main#7baac8da9e05dce9b05c5b322ee33a37437aeaf2"
 dependencies = [
  "crossterm",
  "ratatui",
