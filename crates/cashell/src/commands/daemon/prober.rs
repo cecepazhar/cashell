@@ -115,6 +115,7 @@ pub async fn execute_remediation(
             .arg(format!("UserKnownHostsFile={known_hosts}"))
             .arg("-o")
             .arg("BatchMode=yes")
+            .arg("--")
             .arg(format!("{}@{}", node.user, node.ip))
             .arg(cmd)
             .output()

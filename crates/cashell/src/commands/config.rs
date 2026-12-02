@@ -169,25 +169,25 @@ fn cmd_import(path: &std::path::Path) -> Result<()> {
     // 1. If it's a full Config TOML, merge into Config
     let mut cfg = config::Config::load(None).unwrap_or_default();
 
-    // Import [daemon.nodes]
+    // Import [daemon.nodes] (or top-level [nodes] from `config export`).
     let mut imported_nodes = 0;
-    if let Some(nodes) = val
+    let node_table = val
         .get("daemon")
         .and_then(|d| d.get("nodes"))
-        .and_then(|n| n.as_table())
-    {
+        .or_else(|| val.get("nodes"))
+        .and_then(|n| n.as_table());
+    if let Some(nodes) = node_table {
         for (name, node_val) in nodes {
-            if let Ok(node_cfg) = node_val.clone().try_into::<config::NodeConfig>() {
-                cfg.daemon.nodes.insert(name.clone(), node_cfg);
-                imported_nodes += 1;
+            let Ok(node_cfg) = node_val.clone().try_into::<config::NodeConfig>() else {
+                continue;
+            };
+            // A shared profile is untrusted input: skip hosts/users ssh could misread.
+            if let Err(e) = node_cfg.validate() {
+                output::error(&format!("Skipped server '{name}': {e}"));
+                continue;
             }
-        }
-    } else if let Some(nodes) = val.get("nodes").and_then(|n| n.as_table()) {
-        for (name, node_val) in nodes {
-            if let Ok(node_cfg) = node_val.clone().try_into::<config::NodeConfig>() {
-                cfg.daemon.nodes.insert(name.clone(), node_cfg);
-                imported_nodes += 1;
-            }
+            cfg.daemon.nodes.insert(name.clone(), node_cfg);
+            imported_nodes += 1;
         }
     }
 

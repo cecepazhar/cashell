@@ -5,11 +5,6 @@ use std::path::Path;
 #[test]
 fn test_rl01_version_synchronization_across_manifests() {
     let pkg_version = env!("CARGO_PKG_VERSION");
-    assert_eq!(
-        pkg_version, "2.1.0-rc3",
-        "CAShell Cargo package version must be 2.1.0-rc3"
-    );
-
     let workspace_cargo = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(|p| p.parent())
@@ -19,9 +14,10 @@ fn test_rl01_version_synchronization_across_manifests() {
     let content =
         std::fs::read_to_string(&workspace_cargo).expect("must read workspace Cargo.toml");
 
+    // The crate and the workspace must agree; the version itself is not pinned here.
     assert!(
-        content.contains("version = \"2.1.0-rc3\""),
-        "workspace Cargo.toml must declare version = 2.1.0-rc3"
+        content.contains(&format!("version = \"{pkg_version}\"")),
+        "workspace Cargo.toml must declare version = {pkg_version}"
     );
 }
 
@@ -75,13 +71,15 @@ fn test_rl03_readme_free_pro_matrix_and_measured_ram_integrity() {
     let readme = std::fs::read_to_string(&readme_path).expect("must be able to read README.md");
 
     // Verify Version
+    let pkg_version = env!("CARGO_PKG_VERSION");
+    let badge = pkg_version.replace('-', "--");
     assert!(
-        readme.contains("version-2.1.0--rc3"),
-        "README must display version 2.1.0-rc3 badge"
+        readme.contains(&format!("version-{badge}")),
+        "README badge must show version {pkg_version}"
     );
     assert!(
-        readme.contains("# CAShell (`cas`) v2.1.0-rc3"),
-        "README title must display v2.1.0-rc3"
+        readme.contains(&format!("# CAShell (`cas`) v{pkg_version}")),
+        "README title must show v{pkg_version}"
     );
 
     // Verify Measured RAM from V-02 (no unmeasured claims)

@@ -3737,6 +3737,10 @@ impl CockpitApp {
                 String::new()
             },
         };
+        if let Err(e) = node_cfg.validate() {
+            self.set_notification(format!("✗ {e}"));
+            return;
+        }
         // Password goes to the encrypted secret store, never to config.toml.
         // Empty on edit = keep the stored one.
         if auth == crate::config::NodeAuth::Password && !cred.is_empty() {

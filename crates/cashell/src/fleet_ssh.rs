@@ -174,6 +174,8 @@ pub fn ssh_command(name: &str, node: &NodeConfig, remote_cmd: Option<&str>) -> C
         }
     }
 
+    // `--` ends option parsing: a user/host can never be read as an ssh option.
+    cmd.arg("--");
     cmd.arg(format!("{}@{}", node.user, node.ip));
     if let Some(r) = remote_cmd {
         cmd.arg(r);
@@ -426,6 +428,48 @@ pub fn list_tailscale_peers() -> Option<Vec<TailscalePeer>> {
 
 #[cfg(test)]
 mod tests {
+    fn node(user: &str, ip: &str) -> NodeConfig {
+        NodeConfig {
+            ip: ip.into(),
+            user: user.into(),
+            services: Vec::new(),
+            active: true,
+            auth: NodeAuth::Key,
+            key_path: String::new(),
+        }
+    }
+
+    #[test]
+    fn test_node_validate_rejects_ssh_option_injection() {
+        assert!(node("deploy", "203.0.113.10").validate().is_ok());
+        assert!(node("root", "web-1.example.org").validate().is_ok());
+        assert!(node("root", "fe80::1").validate().is_ok());
+        for (u, h) in [
+            ("-oProxyCommand=touch /tmp/x", "1.2.3.4"),
+            ("root", "-oProxyCommand=x"),
+            ("ro ot", "1.2.3.4"),
+            ("root", "1.2.3.4;rm"),
+            ("", "1.2.3.4"),
+            ("root", ""),
+        ] {
+            assert!(node(u, h).validate().is_err(), "{u:?}@{h:?}");
+        }
+    }
+
+    #[test]
+    fn test_ssh_command_ends_options_before_the_destination() {
+        let cmd = ssh_command("n", &node("root", "203.0.113.10"), Some("uptime"));
+        let args: Vec<String> = cmd
+            .get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        let dd = args.iter().position(|a| a == "--").expect("-- present");
+        assert_eq!(
+            args.get(dd + 1).map(String::as_str),
+            Some("root@203.0.113.10")
+        );
+    }
+
     use super::*;
 
     const SAMPLE: &str = "0.52 0.40 0.35 1/320 12345\n---CASHELL---\n4\n---CASHELL---\n\

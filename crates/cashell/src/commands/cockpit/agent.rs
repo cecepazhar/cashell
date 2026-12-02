@@ -300,17 +300,16 @@ pub fn run_write(app: &mut CockpitApp, call: &ToolCall) -> Result<String, String
             } else {
                 Vec::new()
             };
-            app.cfg.daemon.nodes.insert(
-                name.to_string(),
-                crate::config::NodeConfig {
-                    ip: ip.to_string(),
-                    user: user.to_string(),
-                    services,
-                    active: true,
-                    auth,
-                    key_path: arg(call, "key_path").to_string(),
-                },
-            );
+            let node = crate::config::NodeConfig {
+                ip: ip.to_string(),
+                user: user.to_string(),
+                services,
+                active: true,
+                auth,
+                key_path: arg(call, "key_path").to_string(),
+            };
+            node.validate()?;
+            app.cfg.daemon.nodes.insert(name.to_string(), node);
             Ok(format!("Server '{name}' added. Confirm its host key in the Server tab [2] before first use."))
         }
         "remove_server" => {

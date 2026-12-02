@@ -199,6 +199,36 @@ impl NodeAuth {
 }
 
 impl NodeConfig {
+    /// Reject a login or host that `ssh` could read as an option (leading `-`)
+    /// or that is not a plausible name. Used wherever a server is added.
+    pub fn validate(&self) -> Result<(), String> {
+        let word = |s: &str, extra: &[char]| {
+            s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || extra.contains(&c))
+        };
+        let user_ok = !self.user.is_empty()
+            && self.user.len() <= 64
+            && !self.user.starts_with('-')
+            && word(&self.user, &['_', '.', '-']);
+        if !user_ok {
+            return Err(format!(
+                "invalid SSH user '{}': use letters, digits, _ . - (not starting with -)",
+                self.user
+            ));
+        }
+        let host_ok = !self.ip.is_empty()
+            && self.ip.len() <= 253
+            && !self.ip.starts_with('-')
+            && word(&self.ip, &['.', ':', '-', '_']);
+        if !host_ok {
+            return Err(format!(
+                "invalid host '{}': use an IP address or hostname (not starting with -)",
+                self.ip
+            ));
+        }
+        Ok(())
+    }
+
     /// SSH port: the service named `ssh` if present, otherwise 22.
     pub fn ssh_port(&self) -> u16 {
         self.services
