@@ -58,7 +58,7 @@ fn embed_windows_resource(build_number: u16, commit: &str) {
         .set("ProductVersion", &format!("{version}+{commit}"))
         .set("ProductName", "CAShell")
         .set("FileDescription", "CAShell - CA ecosystem CLI")
-        .set("CompanyName", "Cecep Saeful Azhar Hidayat, ST")
+        .set("CompanyName", "Fathforce Studio")
         .set(
             "LegalCopyright",
             "Cecep Saeful Azhar Hidayat, ST - MIT License",
